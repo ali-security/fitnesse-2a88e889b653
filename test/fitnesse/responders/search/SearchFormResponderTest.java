@@ -3,6 +3,7 @@
 package fitnesse.responders.search;
 
 import static util.RegexTestCase.assertHasRegexp;
+import static util.RegexTestCase.assertNotSubString;
 import static util.RegexTestCase.assertSubString;
 import static fitnesse.responders.search.SearchResponder.*;
 
@@ -61,5 +62,24 @@ public class SearchFormResponderTest {
     for (String attributeName : SEARCH_ACTION_ATTRIBUTES) {
       assertSubString(attributeName, content);
     }
+  }
+
+  @Test
+  public void suitesInputIsEscaped() throws Exception {
+    String content = getResponseContentUsingInput("Suites", "<script>alert('suites')</script>");
+    assertSubString("name=\"Suites\" value=\"&lt;script&gt;alert('suites')&lt;/script&gt;\"", content);
+    assertNotSubString("<script>alert('suites')</script>", content);
+  }
+
+  private String getResponseContentUsingInput(String name, String value) throws Exception {
+    FitNesseContext context = FitNesseUtil.makeTestContext();
+    SearchResponder responder = new SearchResponder();
+    MockRequest request = new MockRequest();
+    request.addInput(Request.NOCHUNK, "");
+    request.addInput(name, value);
+    Response response = responder.makeResponse(context, request);
+    MockResponseSender sender = new MockResponseSender();
+    sender.doSending(response);
+    return sender.sentData();
   }
 }

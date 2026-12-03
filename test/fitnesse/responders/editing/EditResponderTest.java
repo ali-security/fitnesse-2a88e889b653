@@ -99,6 +99,24 @@ public class EditResponderTest {
   }
 
   @Test
+  public void testRedirectIsEscaped() throws Exception {
+    WikiPageUtil.addPage(root, PathParser.parse("ChildPage"), "child content");
+    request.setResource("ChildPage");
+    request.addInput("redirectToReferer", "true");
+    request.addInput("redirectAction", "<script>alert(1)</script>");
+    request.addHeader("Referer", "http://fitnesse.org:8080/SomePage");
+
+    SimpleResponse response = (SimpleResponse) responder.makeResponse(context, request);
+    assertEquals(200, response.getStatus());
+
+    String body = response.getContent();
+    String escapedRedirect = "http://fitnesse.org:8080/SomePage?&lt;script&gt;alert(1)&lt;/script&gt;";
+    assertSubString("<a class=\"button\" href=\"" + escapedRedirect + "\">Cancel</a>", body);
+    assertSubString("window.location.href =\"" + escapedRedirect + "\";", body);
+    assertNotSubString("<script>alert(1)</script>", body);
+  }
+
+  @Test
   public void testTemplateListPopulates() throws Exception {
     WikiPageUtil.addPage(root, PathParser.parse("TemplateLibrary"), "template library");
 

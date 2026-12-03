@@ -3,6 +3,7 @@
 package fitnesse.responders.refactoring;
 
 import static org.junit.Assert.assertEquals;
+import static util.RegexTestCase.assertNotSubString;
 import static util.RegexTestCase.assertSubString;
 
 import fitnesse.Responder;
@@ -52,5 +53,19 @@ public class RefactorPageResponderTest extends ResponderTestCase {
     String content = response.getContent();
     assertSubString("<option value=\".OtherPage\"/>", content);
     assertSubString("<option value=\".OtherPage.SubPage\"/>", content);
+  }
+
+  @Test
+  public void searchAndReplacementStringsAreEscaped() throws Exception {
+    request.addInput("type", "replace");
+    request.addInput("searchString", "<script>alert('search')</script>");
+    request.addInput("replacementString", "<script>alert('replace')</script>");
+    SimpleResponse response = (SimpleResponse) responder.makeResponse(context, request);
+
+    String content = response.getContent();
+    assertSubString("name=\"searchString\" value=\"&lt;script&gt;alert('search')&lt;/script&gt;\"", content);
+    assertSubString("name=\"replacementString\" value=\"&lt;script&gt;alert('replace')&lt;/script&gt;\"", content);
+    assertNotSubString("<script>alert('search')</script>", content);
+    assertNotSubString("<script>alert('replace')</script>", content);
   }
 }
