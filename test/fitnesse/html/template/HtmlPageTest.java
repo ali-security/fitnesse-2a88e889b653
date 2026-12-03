@@ -6,6 +6,7 @@ import java.util.Properties;
 
 import static org.junit.Assert.assertTrue;
 import static util.RegexTestCase.assertHasRegexp;
+import static util.RegexTestCase.assertNotSubString;
 import static util.RegexTestCase.assertSubString;
 
 import fitnesse.ConfigurationParameter;
@@ -101,6 +102,25 @@ public class HtmlPageTest {
     page.setPageTitle(new PageTitle("Some Type", PathParser.parse(trail)));
     String breadcrumbs = page.html(null);
     assertSubString("<a href=\"/TstPg1.TstPg2.TstPg3.TstPg4\">TstPg4</a>", breadcrumbs);
+  }
+
+  @Test
+  public void testBootstrapBreadCrumbsAreEscaped() throws Exception {
+    String payload = "<img src=x onerror=alert(1)>";
+    String escaped = "&lt;img src=x onerror=alert(1)&gt;";
+    HtmlPage bootstrapPage = FitNesseUtil.makeTestContext().pageFactory.newPage();
+
+    bootstrapPage.setPageTitle(new PageTitle("Files Section", "files/" + payload + "/" + payload, "/", payload));
+    String breadcrumbs = bootstrapPage.html(null);
+    assertNotSubString(payload, breadcrumbs);
+    assertSubString("<li><a href=\"/files/" + escaped + "\">" + escaped + "</a></li>", breadcrumbs);
+    assertSubString("<a href=\"/files/" + escaped + "/" + escaped + "\">" + escaped + "</a>", breadcrumbs);
+    assertSubString("<span class=\"tag\">" + escaped + "</span>", breadcrumbs);
+
+    bootstrapPage.setPageTitle(new PageTitle("Files Section", "files/" + payload, "/").notLinked());
+    breadcrumbs = bootstrapPage.html(null);
+    assertNotSubString(payload, breadcrumbs);
+    assertSubString("<li>" + escaped + "</li>", breadcrumbs);
   }
 
 }

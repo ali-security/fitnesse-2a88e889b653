@@ -3,7 +3,12 @@
 package fitnesse.responders.files;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assume.assumeNoException;
 import static util.RegexTestCase.assertHasRegexp;
+import static util.RegexTestCase.assertNotSubString;
+import static util.RegexTestCase.assertSubString;
+
+import java.io.File;
 
 import fitnesse.FitNesseContext;
 import fitnesse.Responder;
@@ -15,6 +20,7 @@ import fitnesse.testutil.SampleFileUtility;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import util.FileUtil;
 
 public class DirectoryResponderTest {
   MockRequest request;
@@ -79,5 +85,35 @@ public class DirectoryResponderTest {
     Response response = responder.makeResponse(context, request);
     assertEquals(303, response.getStatus());
     assertEquals("/files/testDir/?responder=files&format=json", response.getHeader("Location"));
+  }
+
+  @Test
+  public void testFileNamesAreEscaped() throws Exception {
+    String shortName = "<img src=x onerror=alert(1)>";
+    String longName = "<img src=x onerror=alert(2)>xxxxxxxxxxxxxxxxxxxx<img src=x onerror=alert(3)>";
+    createFileWithName(shortName);
+    createFileWithName(longName);
+
+    request.setResource("files/testDir/");
+    Responder responder = new FileResponder();
+    response = (SimpleResponse) responder.makeResponse(context, request);
+    String content = response.getContent();
+
+    assertNotSubString("<img src=x onerror=alert(1)>", content);
+    assertNotSubString("<img src=x onerror=alert(2)>", content);
+    assertNotSubString("<img src=x onerror=alert(3)>", content);
+    assertHasRegexp("<a href=\"&lt;img src=x onerror=alert\\(1\\)&gt;\">\\s*&lt;img src=x onerror=alert\\(1\\)&gt;\\s*</a>", content);
+    assertSubString("&lt;img src=x oner...xxxxxxxxxxxx&lt;img src=x onerror=alert(3)&gt;", content);
+    assertSubString("?responder=renameConfirmation&filename=&lt;img src=x onerror=alert(1)&gt;\">Rename</a>", content);
+    assertSubString("?responder=deleteConfirmation&filename=&lt;img src=x onerror=alert(1)&gt;\">Delete</a>", content);
+  }
+
+  private void createFileWithName(String name) {
+    try {
+      FileUtil.createFile(new File(new File(context.getRootPagePath(), "files/testDir"), name), "malicious");
+    } catch (Exception e) {
+      // File system does not allow '<' and '>' in file names (e.g. Windows): nothing to render then.
+      assumeNoException(e);
+    }
   }
 }

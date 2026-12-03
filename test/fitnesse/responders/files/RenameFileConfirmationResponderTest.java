@@ -10,6 +10,7 @@ import fitnesse.testutil.FitNesseUtil;
 import org.junit.Before;
 import org.junit.Test;
 
+import static util.RegexTestCase.assertNotSubString;
 import static util.RegexTestCase.assertSubString;
 
 public class RenameFileConfirmationResponderTest {
@@ -45,6 +46,22 @@ public class RenameFileConfirmationResponderTest {
     Responder responder = new RenameFileConfirmationResponder();
     SimpleResponse response = (SimpleResponse) responder.makeResponse(context, request);
     content = response.getContent();
+  }
+
+  @Test
+  public void testFilenameIsEscaped() throws Exception {
+    request.setResource("files/");
+    request.addInput("filename", "<img src=x onerror=alert(1)>");
+    Responder responder = new RenameFileConfirmationResponder();
+    SimpleResponse response = (SimpleResponse) responder.makeResponse(context, request);
+    content = response.getContent();
+
+    String body = content.replaceFirst("(?s)<title>.*?</title>", "");
+    assertNotSubString("<img src=x onerror=alert(1)>", body);
+    assertSubString("<input type=\"hidden\" name=\"filename\" value=\"&lt;img src=x onerror=alert(1)&gt;\"/>", content);
+    assertSubString("Rename <b>&lt;img src=x onerror=alert(1)&gt;</b>", content);
+    assertSubString("<input id=\"rename-file\" type=\"text\" name=\"newName\" value=\"&lt;img src=x onerror=alert(1)&gt;\"/>", content);
+    assertSubString("<a href=\"/files/&lt;img src=x onerror=alert(1)&gt;\">&lt;img src=x onerror=alert(1)&gt;</a>", content);
   }
 
   @Test
