@@ -8,11 +8,22 @@ cache:
 
 language: java
 
-jdk:
-  - openjdk8
-  - oraclejdk9
+dist: focal
 
+# Travis no longer provisions oraclejdk8/oraclejdk9 (nor trusty images); the
+# same JDK lines are installed from AdoptOpenJDK/Temurin tarballs instead.
 matrix:
   include:
-    - dist: trusty
-      jdk: oraclejdk8
+    - jdk: openjdk8
+    - env: SEAL_JDK_URL=https://github.com/AdoptOpenJDK/openjdk9-binaries/releases/download/jdk-9.0.4%2B11/OpenJDK9U-jdk_x64_linux_hotspot_9.0.4_11.tar.gz
+    - env: SEAL_JDK_URL=https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u402-b06/OpenJDK8U-jdk_x64_linux_hotspot_8u402b06.tar.gz
+
+before_install:
+  - source .travis/install-jdk.sh
+
+install:
+  - ./gradlew assemble -I .travis/test-logging.gradle
+
+script:
+  - ./gradlew check -I .travis/test-logging.gradle
+  - python3 .travis/skip-report.py build/test-results/test

@@ -1,0 +1,16 @@
+// Gradle init script (-I): make the unit-test runner print per-test results and
+// a summary line so the CI log states how many tests ran, passed and skipped.
+allprojects {
+  tasks.withType(Test) {
+    testLogging {
+      events 'passed', 'skipped', 'failed'
+      exceptionFormat 'full'
+    }
+    afterSuite { desc, result ->
+      if (!desc.parent) {
+        println "TEST SUMMARY: ${result.testCount} tests, ${result.successfulTestCount} passed, " +
+            "${result.failedTestCount} failed, ${result.skippedTestCount} skipped (${result.resultType})"
+      }
+    }
+  }
+}
